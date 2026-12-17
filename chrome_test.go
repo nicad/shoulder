@@ -413,7 +413,8 @@ func TestChrome(t *testing.T) {
 	if !strings.Contains(all, "typed 11 characters into #notes") || strings.Contains(all, "cats") || !strings.Contains(all, "navigate "+site.URL+"/other") {
 		t.Errorf("activity:\n%s", all)
 	}
-	if info, _ := c.do("GET", "/ctl/info"); !strings.Contains(string(info), `"browser": "Chrome"`) {
+	// Chrome may by now have named the profile in Local State: "Chrome (Your Chrome)".
+	if info, _ := c.do("GET", "/ctl/info"); !strings.Contains(string(info), `"browser": "Chrome`) {
 		t.Errorf("info: %s", info)
 	}
 }
