@@ -25,6 +25,18 @@ import (
 	"github.com/chromedp/chromedp/remote"
 )
 
+// inSandbox says the tests run inside a sandbox (SHOULDER_IN_SANDBOX=1).
+// Chrome's own sandbox can't start inside another, so it's off there, and
+// Unix sockets, Chrome's and shoulder's, go in $TMPDIR, which a sandbox
+// is more likely to allow than /tmp or macOS's per-user folder.
+var inSandbox = os.Getenv("SHOULDER_IN_SANDBOX") == "1"
+
+func init() {
+	if inSandbox {
+		os.Setenv("MAC_CHROMIUM_TMPDIR", os.TempDir())
+	}
+}
+
 // The Chrome tests run a headless Chrome of their own, on a throwaway
 // profile, listening as the person's Chrome does once remote debugging is
 // allowed (minus the Allow prompt). They're skipped without Chrome.
@@ -97,7 +109,7 @@ func startTestChrome(t *testing.T, localState string, args ...string) string {
 		os.WriteFile(filepath.Join(dir, "Local State"), []byte(localState), 0o600)
 	}
 	args = append([]string{"--use-mock-keychain", "--password-store=basic", "--window-size=1000,700"}, args...)
-	if goruntime.GOOS == "linux" {
+	if goruntime.GOOS == "linux" || inSandbox {
 		args = append(args, "--no-sandbox") // CI machines often can't sandbox
 	}
 	proc, err := launchChrome(dir, args...)
@@ -572,7 +584,7 @@ func TestStandaloneChrome(t *testing.T) {
 	}
 	dir := t.TempDir()
 	standaloneChromeArgs = []string{"--headless=new", "--use-mock-keychain", "--password-store=basic"}
-	if goruntime.GOOS == "linux" {
+	if goruntime.GOOS == "linux" || inSandbox {
 		standaloneChromeArgs = append(standaloneChromeArgs, "--no-sandbox")
 	}
 	t.Cleanup(func() { standaloneChromeArgs = nil })

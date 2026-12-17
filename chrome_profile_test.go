@@ -81,17 +81,21 @@ func TestChromeProfileMapping(t *testing.T) {
 	if err != nil || profileDir != "Default" || id == "" {
 		t.Fatalf("default profile: %q %q %v", id, profileDir, err)
 	}
-	// Shoulder's chrome://version page is gone, and was never a tab.
+	// Shoulder's chrome://version page is gone, and so is its tab, which
+	// Chrome may still list for a moment after the page.
 	for _, p := range x.targets("page") {
 		if strings.HasPrefix(p.URL, "chrome://version") {
 			t.Errorf("left behind: %+v", p)
 		}
 	}
-	for _, tab := range x.targets("tab") {
-		if strings.HasPrefix(tab.URL, "chrome://version") {
-			t.Errorf("a chrome://version tab: %+v", tab)
+	waitUntil(t, "the chrome://version tab to go", func() bool {
+		for _, tab := range x.targets("tab") {
+			if strings.HasPrefix(tab.URL, "chrome://version") {
+				return false
+			}
 		}
-	}
+		return true
+	})
 	var we *waitError
 	if err := c.chooseProfile(ctx, "Profile 1"); !errors.As(err, &we) || !strings.Contains(we.msg, "Click a Work window") || !strings.Contains(we.msg, "Personal") {
 		t.Errorf("choosing Work: %v", err)

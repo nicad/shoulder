@@ -26,7 +26,11 @@ func testSession(t *testing.T) (*config, *ctl) {
 		t.Skip("no bash")
 	}
 	// Unix socket paths are short; t.TempDir can be too long on macOS.
-	dir, err := os.MkdirTemp("/tmp", "shoulder-test-")
+	tmp := "/tmp"
+	if inSandbox {
+		tmp = os.TempDir()
+	}
+	dir, err := os.MkdirTemp(tmp, "shoulder-test-")
 	if err != nil {
 		t.Fatal(err)
 	}
